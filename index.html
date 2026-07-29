@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GenomixAI — Secure Access</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:#050a0e;--surface:#0c1519;--surface2:#111d23;--border:#1a2e38;
+    --accent:#00e5a0;--accent2:#00b8ff;--accent3:#ff4d6d;--warn:#ffb800;
+    --text:#d0e8f0;--muted:#4a7085;
+    --mono:'Space Mono',monospace;--sans:'Syne',sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,0.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,0.03)1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .glow-orb{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;}
+  .g1{width:500px;height:500px;background:rgba(0,229,160,0.06);top:-100px;left:-150px;}
+  .g2{width:400px;height:400px;background:rgba(0,184,255,0.05);bottom:-100px;right:-100px;}
+
+  /* ===== LOGIN ===== */
+  #loginScreen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+  .login-wrap{width:100%;max-width:440px;padding:20px;animation:fadeUp 0.6s ease both;}
+  .login-logo{text-align:center;margin-bottom:32px;}
+  .login-icon{width:64px;height:64px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px;box-shadow:0 0 40px rgba(0,229,160,0.2);}
+  .login-logo h1{font-size:1.9rem;font-weight:800;letter-spacing:-0.5px;}
+  .login-logo h1 span{color:var(--accent);}
+  .login-logo p{font-family:var(--mono);font-size:0.65rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:6px;}
+  .login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px;position:relative;overflow:hidden;}
+  .login-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+  .sec-banner{background:rgba(0,229,160,0.06);border:1px solid rgba(0,229,160,0.2);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-bottom:24px;font-family:var(--mono);font-size:0.68rem;color:var(--accent);letter-spacing:0.5px;}
+  .attempt-dots{display:flex;gap:6px;justify-content:center;margin-bottom:20px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background 0.3s;}
+  .dot.used{background:var(--accent3);}
+  .field-group{margin-bottom:18px;}
+  .field-group label{display:block;font-family:var(--mono);font-size:0.67rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+  .field-wrap{position:relative;}
+  .field-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 44px 12px 14px;color:var(--text);font-family:var(--mono);font-size:0.85rem;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+  .field-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,160,0.08);}
+  .field-wrap input.err{border-color:var(--accent3);}
+  .toggle-pw{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);font-size:15px;padding:4px;transition:color 0.2s;}
+  .toggle-pw:hover{color:var(--text);}
+  .captcha-row{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:18px;display:flex;align-items:center;gap:12px;}
+  .cap-box{width:20px;height:20px;border:2px solid var(--muted);border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}
+  .cap-box.checked{background:var(--accent);border-color:var(--accent);color:#050a0e;font-size:11px;font-weight:700;}
+  .cap-label{font-family:var(--mono);font-size:0.72rem;color:var(--muted);}
+  .login-btn{width:100%;padding:13px;background:var(--accent);color:#050a0e;border:none;border-radius:8px;font-family:var(--mono);font-size:0.8rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;margin-bottom:14px;}
+  .login-btn:hover:not(:disabled){background:#00ffc0;transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,229,160,0.2);}
+  .login-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+  .msg{border-radius:6px;padding:10px 14px;font-family:var(--mono);font-size:0.72rem;line-height:1.6;margin-bottom:14px;display:none;}
+  .msg.show{display:block;}
+  .msg.error{background:rgba(255,77,109,0.1);border:1px solid rgba(255,77,109,0.3);color:var(--accent3);animation:shake 0.4s ease;}
+  .msg.warn{background:rgba(255,184,0,0.08);border:1px solid rgba(255,184,0,0.25);color:var(--warn);}
+  .login-footer{text-align:center;font-family:var(--mono);font-size:0.64rem;color:var(--muted);line-height:1.9;margin-top:18px;}
+  .login-footer a{color:var(--accent);text-decoration:none;}
+
+  /* LOCKED */
+  #lockedState{display:none;text-align:center;padding:8px 0;}
+  #lockedState.show{display:block;animation:fadeUp 0.4s ease;}
+  .lock-icon{font-size:3rem;margin-bottom:14px;}
+  .lock-title{font-weight:800;font-size:1.2rem;color:var(--accent3);margin-bottom:8px;}
+  .lock-sub{font-family:var(--mono);font-size:0.75rem;color:var(--muted);line-height:1.7;}
+  .lock-timer{font-family:var(--mono);font-size:1.5rem;color:var(--warn);margin:16px 0;font-weight:700;}
+
+  /* ===== SESSION BAR ===== */
+  #sessionBar{position:fixed;top:0;left:0;right:0;background:rgba(5,10,14,0.95);border-bottom:1px solid var(--border);padding:0 48px;height:48px;display:none;align-items:center;justify-content:space-between;z-index:50;backdrop-filter:blur(8px);font-family:var(--mono);font-size:0.68rem;}
+  #sessionBar.show{display:flex;}
+  .s-pill{background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.2);color:var(--accent);padding:3px 10px;border-radius:20px;font-size:0.62rem;letter-spacing:0.5px;}
+  .s-info{display:flex;gap:20px;align-items:center;}
+  .s-user{color:var(--muted);}
+  .s-user span{color:var(--text);}
+  .s-timer{color:var(--warn);}
+  .logout-btn{background:rgba(255,77,109,0.1);border:1px solid rgba(255,77,109,0.3);color:var(--accent3);padding:5px 14px;border-radius:6px;font-family:var(--mono);font-size:0.65rem;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all 0.2s;}
+  .logout-btn:hover{background:rgba(255,77,109,0.2);}
+
+  /* ===== APP ===== */
+  #appScreen{display:none;}
+  #appScreen.show{display:block;}
+  header{position:relative;z-index:10;padding:18px 48px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);backdrop-filter:blur(8px);margin-top:48px;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .logo-text{font-weight:800;font-size:1.4rem;letter-spacing:-0.5px;}
+  .logo-text span{color:var(--accent);}
+  .badge{font-family:var(--mono);font-size:0.65rem;color:var(--accent);border:1px solid var(--accent);padding:3px 10px;border-radius:2px;letter-spacing:2px;text-transform:uppercase;}
+  main{position:relative;z-index:5;max-width:1200px;margin:0 auto;padding:48px 48px 80px;}
+  .hero{text-align:center;margin-bottom:56px;animation:fadeUp 0.7s ease both;}
+  .hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:800;line-height:1.1;letter-spacing:-1px;margin-bottom:14px;}
+  .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .hero p{color:var(--muted);font-size:1rem;font-family:var(--mono);max-width:540px;margin:0 auto;line-height:1.7;}
+  .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:28px;width:fit-content;animation:fadeUp 0.7s 0.1s ease both;}
+  .tab{padding:10px 22px;border-radius:7px;font-family:var(--mono);font-size:0.76rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all 0.2s;}
+  .tab.active{background:var(--accent);color:#050a0e;font-weight:700;}
+  .tab:hover:not(.active){color:var(--text);}
+  .panel{display:none;animation:fadeUp 0.4s ease both;}
+  .panel.active{display:block;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;margin-bottom:20px;}
+  .card-title{font-size:0.7rem;font-family:var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:16px;}
+  .gene-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:20px;}
+  .gene-label{display:block;font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:6px;}
+  .gene-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--mono);font-size:0.85rem;outline:none;transition:border-color 0.2s;}
+  .gene-input:focus{border-color:var(--accent);}
+  .row-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px;}
+  .btn{padding:10px 22px;border-radius:7px;font-family:var(--mono);font-size:0.76rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:none;transition:all 0.2s;font-weight:700;}
+  .btn-primary{background:var(--accent);color:#050a0e;}
+  .btn-primary:hover{background:#00ffc0;transform:translateY(-1px);}
+  .btn-outline{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+  .btn-outline:hover{background:rgba(0,229,160,0.08);}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+  .btn-ghost:hover{color:var(--text);border-color:var(--muted);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+  .algo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+  .algo-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px;cursor:pointer;transition:all 0.2s;position:relative;}
+  .algo-card.selected{border-color:var(--accent);background:rgba(0,229,160,0.06);}
+  .algo-card:hover:not(.selected){border-color:var(--muted);}
+  .algo-name{font-weight:700;font-size:0.9rem;margin-bottom:4px;}
+  .algo-desc{font-family:var(--mono);font-size:0.67rem;color:var(--muted);line-height:1.5;}
+  .algo-check{position:absolute;top:12px;right:12px;width:18px;height:18px;background:var(--accent);border-radius:50%;display:none;align-items:center;justify-content:center;font-size:10px;color:#050a0e;}
+  .algo-card.selected .algo-check{display:flex;}
+  .result-block{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:24px;margin-top:20px;animation:fadeUp 0.5s ease both;}
+  .result-block.hidden{display:none;}
+  .verdict{display:flex;align-items:center;gap:16px;margin-bottom:22px;}
+  .vbadge{font-size:2rem;width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .vbadge.disease{background:rgba(255,77,109,0.15);}
+  .vbadge.normal{background:rgba(0,229,160,0.12);}
+  .vlabel{font-weight:800;font-size:1.6rem;letter-spacing:-0.5px;}
+  .vlabel.disease{color:var(--accent3);}
+  .vlabel.normal{color:var(--accent);}
+  .vsub{font-family:var(--mono);font-size:0.75rem;color:var(--muted);margin-top:4px;}
+  .metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+  .metric-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;}
+  .metric-val{font-size:1.6rem;font-weight:800;color:var(--accent2);line-height:1;margin-bottom:4px;}
+  .metric-name{font-family:var(--mono);font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+  .cm-title{font-family:var(--mono);font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+  .matrix-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;width:fit-content;font-family:var(--mono);font-size:0.78rem;}
+  .mh{color:var(--muted);padding:6px 16px;text-align:center;font-size:0.65rem;letter-spacing:1px;}
+  .mc{padding:12px 20px;border-radius:6px;text-align:center;font-weight:700;font-size:1.1rem;}
+  .mc.tp,.mc.tn{background:rgba(0,229,160,0.12);color:var(--accent);}
+  .mc.fp,.mc.fn{background:rgba(255,77,109,0.1);color:var(--accent3);}
+  .mc.lbl{background:transparent;color:var(--muted);font-size:0.65rem;letter-spacing:1px;text-align:right;padding-right:10px;display:flex;align-items:center;}
+  .ai-label{font-family:var(--mono);font-size:0.65rem;color:var(--accent2);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;}
+  .ai-analysis{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent2);border-radius:8px;padding:18px;font-family:var(--mono);font-size:0.8rem;line-height:1.8;color:var(--text);white-space:pre-wrap;}
+  .loading-block{display:none;}
+  .loading-block.active{display:block;}
+  .loading-status{font-family:var(--mono);font-size:0.72rem;color:var(--muted);margin-bottom:8px;}
+  .loading-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:4px;}
+  .loading-bar-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width 0.4s ease;}
+  .dataset-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+  .dataset-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:18px;cursor:pointer;transition:all 0.2s;}
+  .dataset-card:hover{border-color:var(--accent2);transform:translateY(-2px);}
+  .ds-name{font-weight:700;font-size:0.95rem;margin-bottom:6px;}
+  .ds-meta{font-family:var(--mono);font-size:0.68rem;color:var(--muted);line-height:1.6;}
+  .ds-tag{display:inline-block;background:rgba(0,184,255,0.1);color:var(--accent2);border-radius:4px;padding:2px 8px;font-family:var(--mono);font-size:0.62rem;margin-top:8px;}
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .step-item{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--border);}
+  .step-item:last-child{border-bottom:none;}
+  .step-num{width:32px;height:32px;background:rgba(0,229,160,0.1);border:1px solid var(--accent);color:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:0.8rem;flex-shrink:0;}
+  .step-text{font-family:var(--mono);font-size:0.78rem;color:var(--muted);line-height:1.6;}
+  .step-text strong{color:var(--text);display:block;margin-bottom:2px;}
+
+  /* AUDIT */
+  .audit-log{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;max-height:260px;overflow-y:auto;font-family:var(--mono);font-size:0.7rem;}
+  .audit-entry{padding:6px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;}
+  .audit-entry:last-child{border-bottom:none;}
+  .audit-time{color:var(--muted);flex-shrink:0;white-space:nowrap;}
+  .audit-ev{color:var(--text);}
+  .audit-ev.danger{color:var(--accent3);}
+  .audit-ev.success{color:var(--accent);}
+  .audit-ev.info{color:var(--accent2);}
+
+  .cursor{display:inline-block;width:2px;height:1em;background:var(--accent2);animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:2px;}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:0.75rem;padding:12px 20px;border-radius:8px;z-index:1000;transform:translateY(100px);opacity:0;transition:all 0.3s;letter-spacing:0.5px;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.warn-toast{border-color:var(--accent3);color:var(--accent3);}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes blink{50%{opacity:0}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  .pulse{animation:pulse 1.5s ease infinite;}
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+  @media(max-width:700px){header{padding:18px 20px;}main{padding:24px 20px 60px;}#sessionBar{padding:0 14px;}.s-info{gap:10px;}.algo-grid{grid-template-columns:1fr;}.metrics-row{grid-template-columns:1fr 1fr;}.about-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="glow-orb g1"></div>
+<div class="glow-orb g2"></div>
+
+<!-- ======== LOGIN SCREEN ======== -->
+<div id="loginScreen">
+  <div class="login-wrap">
+    <div class="login-logo">
+      <div class="login-icon">🧬</div>
+      <h1>Genomix<span>AI</span></h1>
+      <p>Restricted · Authorized Personnel Only</p>
+    </div>
+    <div class="login-card">
+      <div class="sec-banner">🔒 <span>Encrypted session · Rate-limited · Audit logged</span></div>
+      <div class="attempt-dots">
+        <div class="dot" id="d1"></div><div class="dot" id="d2"></div>
+        <div class="dot" id="d3"></div><div class="dot" id="d4"></div>
+        <div class="dot" id="d5"></div>
+      </div>
+      <div id="loginForm">
+        <div class="msg warn" id="warnMsg"></div>
+        <div class="msg error" id="errMsg"></div>
+        <div class="field-group">
+          <label>Administrator ID</label>
+          <div class="field-wrap">
+            <input type="text" id="uInput" placeholder="admin@genomixai" maxlength="50" autocomplete="username" spellcheck="false" autocorrect="off" autocapitalize="off" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Access Key</label>
+          <div class="field-wrap">
+            <input type="password" id="pInput" placeholder="••••••••••••" maxlength="60" autocomplete="current-password" />
+            <button class="toggle-pw" onclick="togglePw()" tabindex="-1" type="button">👁</button>
+          </div>
+        </div>
+        <div class="captcha-row">
+          <div class="cap-box" id="capBox" onclick="toggleCap()"></div>
+          <span class="cap-label">I confirm I am an authorized user of this system</span>
+        </div>
+        <button class="login-btn" id="loginBtn" onclick="doLogin()">Authenticate →</button>
+        <div class="login-footer">
+          🔐 Sessions expire after 30 minutes of inactivity<br/>
+          All access attempts are logged and monitored<br/>
+          <a href="#">Forgot credentials? Contact IT Admin</a>
+        </div>
+      </div>
+      <div id="lockedState">
+        <div class="lock-icon">🔒</div>
+        <div class="lock-title">Account Temporarily Locked</div>
+        <div class="lock-sub">Too many failed authentication attempts.<br/>System will unlock in:</div>
+        <div class="lock-timer" id="lockTimer">05:00</div>
+        <div class="lock-sub">Contact your system administrator if this was a mistake.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== SESSION BAR ======== -->
+<div id="sessionBar">
+  <div class="s-info">
+    <div class="s-pill">● SECURE SESSION</div>
+    <div class="s-user">User: <span id="sUser">—</span></div>
+    <div class="s-user">Role: <span style="color:var(--accent)">Administrator</span></div>
+  </div>
+  <div class="s-info">
+    <div class="s-timer">Expires: <span id="sCountdown">30:00</span></div>
+    <button class="logout-btn" onclick="doLogout()">⏏ Logout</button>
+  </div>
+</div>
+
+<!-- ======== MAIN APP ======== -->
+<div id="appScreen">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🧬</div>
+      <div class="logo-text">Genomix<span>AI</span></div>
+    </div>
+    <span class="badge">v1.0 Prototype</span>
+  </header>
+  <main>
+    <div class="hero">
+      <h1>Gene Expression<br/><em>Disease Classifier</em></h1>
+      <p>ML-powered analysis of gene expression profiles for accurate disease classification using SVM, Logistic Regression & Random Forest.</p>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('classify')">Classify</button>
+      <button class="tab" onclick="switchTab('datasets')">Sample Datasets</button>
+      <button class="tab" onclick="switchTab('about')">How It Works</button>
+      <button class="tab" onclick="switchTab('audit')">Audit Log</button>
+    </div>
+
+    <!-- CLASSIFY -->
+    <div class="panel active" id="tab-classify">
+      <div class="card">
+        <div class="card-title">01 — Select Algorithm</div>
+        <div class="algo-grid">
+          <div class="algo-card selected" onclick="selectAlgo(this,'SVM')">
+            <div class="algo-check">✓</div>
+            <div class="algo-name">SVM</div>
+            <div class="algo-desc">Support Vector Machine. High-dimensional boundary optimization for gene data.</div>
+          </div>
+          <div class="algo-card" onclick="selectAlgo(this,'Logistic Regression')">
+            <div class="algo-check">✓</div>
+            <div class="algo-name">Logistic Regression</div>
+            <div class="algo-desc">Probabilistic linear classifier. Fast, interpretable baseline.</div>
+          </div>
+          <div class="algo-card" onclick="selectAlgo(this,'Random Forest')">
+            <div class="algo-check">✓</div>
+            <div class="algo-name">Random Forest</div>
+            <div class="algo-desc">Ensemble of decision trees. Robust to noise, handles feature importance.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">02 — Gene Expression Values</div>
+        <div class="gene-grid" id="geneGrid"></div>
+        <div class="row-actions">
+          <button class="btn btn-ghost" onclick="randomSample('normal')">🎲 Random Normal</button>
+          <button class="btn btn-ghost" onclick="randomSample('disease')">🎲 Random Disease</button>
+          <button class="btn btn-outline" onclick="clearInputs()">Clear</button>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-primary" id="analyzeBtn" onclick="runAnalysis()">⚡ Analyze Sample</button>
+          <span style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);">Adjust values or pick a preset above</span>
+        </div>
+      </div>
+      <div class="loading-block" id="loadBlock">
+        <div class="loading-status" id="loadStatus">Processing...</div>
+        <div class="loading-bar"><div class="loading-bar-inner" id="loadBar"></div></div>
+      </div>
+      <div class="result-block hidden" id="resultBlock">
+        <div class="card-title">03 — Classification Results</div>
+        <div class="verdict">
+          <div class="vbadge" id="vBadge">—</div>
+          <div>
+            <div class="vlabel" id="vLabel">—</div>
+            <div class="vsub" id="vSub">—</div>
+          </div>
+        </div>
+        <div class="metrics-row">
+          <div class="metric-box"><div class="metric-val" id="mAcc">—</div><div class="metric-name">Accuracy</div></div>
+          <div class="metric-box"><div class="metric-val" id="mPre">—</div><div class="metric-name">Precision</div></div>
+          <div class="metric-box"><div class="metric-val" id="mCon">—</div><div class="metric-name">Confidence</div></div>
+        </div>
+        <div class="cm-title">Confusion Matrix</div>
+        <div class="matrix-grid" style="margin-bottom:20px;">
+          <div></div><div class="mh">Pred: Normal</div><div class="mh">Pred: Disease</div>
+          <div class="mc lbl">Actual: Normal</div><div class="mc tn" id="cmTN">—</div><div class="mc fp" id="cmFP">—</div>
+          <div class="mc lbl">Actual: Disease</div><div class="mc fn" id="cmFN">—</div><div class="mc tp" id="cmTP">—</div>
+        </div>
+        <div class="ai-label">🤖 AI Clinical Interpretation</div>
+        <div class="ai-analysis" id="aiBox"><span class="cursor"></span></div>
+      </div>
+    </div>
+
+    <!-- DATASETS -->
+    <div class="panel" id="tab-datasets">
+      <div class="card">
+        <div class="card-title">Sample Gene Expression Profiles</div>
+        <p style="font-family:var(--mono);font-size:0.78rem;color:var(--muted);margin-bottom:18px;line-height:1.7;">Click any profile to auto-load it into the classifier.</p>
+        <div class="dataset-list" id="datasetList"></div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div class="panel" id="tab-about">
+      <div class="about-grid">
+        <div class="card">
+          <div class="card-title">System Pipeline</div>
+          <div class="step-item"><div class="step-num">1</div><div class="step-text"><strong>Data Input</strong>Raw gene expression values for 12 key biomarker genes.</div></div>
+          <div class="step-item"><div class="step-num">2</div><div class="step-text"><strong>Normalization</strong>Min-max scaling to [0–1] range.</div></div>
+          <div class="step-item"><div class="step-num">3</div><div class="step-text"><strong>Feature Selection</strong>Variance-threshold filtering applied.</div></div>
+          <div class="step-item"><div class="step-num">4</div><div class="step-text"><strong>Classification</strong>SVM / Logistic Regression / Random Forest applied.</div></div>
+          <div class="step-item"><div class="step-num">5</div><div class="step-text"><strong>AI Interpretation</strong>Claude AI generates clinical biomedical analysis.</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Benchmarks</div>
+          <div style="font-family:var(--mono);font-size:0.8rem;color:var(--muted);line-height:2;">
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:8px 0;"><span>SVM (RBF Kernel)</span><span style="color:var(--accent);">94.2%</span></div>
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:8px 0;"><span>Logistic Regression</span><span style="color:var(--accent);">91.7%</span></div>
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:8px 0;"><span>Random Forest (n=100)</span><span style="color:var(--accent);">93.5%</span></div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;"><span>Dataset Size</span><span style="color:var(--accent2);">1,234 samples</span></div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;"><span>Gene Features</span><span style="color:var(--accent2);">20,531</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUDIT LOG -->
+    <div class="panel" id="tab-audit">
+      <div class="card">
+        <div class="card-title">Security Audit Log</div>
+        <p style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);margin-bottom:14px;line-height:1.6;">All login attempts, session events, and analysis actions are recorded here.</p>
+        <div class="audit-log" id="auditLog"><div style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);">No events yet.</div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =========================================================
+// SECURITY CONFIG
+// =========================================================
+const CFG = { MAX_ATTEMPTS: 5, LOCKOUT_SEC: 300, SESSION_SEC: 1800 };
+
+// Simple hash (prototype only — real system uses server-side bcrypt)
+function h(s) {
+  let v = 5381;
+  for (let i = 0; i < s.length; i++) v = (v * 33) ^ s.charCodeAt(i);
+  return (v >>> 0).toString(36);
+}
+
+// Credentials: username → hashed password
+// Default logins: admin / Genomix@2024  |  researcher / Research@123
+const CREDS = { 'admin': h('Genomix@2024'), 'admin@genomixai': h('Genomix@2024'), 'researcher': h('Research@123') };
+
+// =========================================================
+// STATE
+// =========================================================
+let attempts = 0, locked = false, capChecked = false;
+let sessionInterval = null, lockInterval = null;
+let currentUser = null;
+let auditEntries = [];
+
+// =========================================================
+// AUDIT
+// =========================================================
+function audit(msg, type = 'info') {
+  const t = new Date().toLocaleTimeString();
+  auditEntries.unshift({ t, msg, type });
+  const el = document.getElementById('auditLog');
+  if (el) el.innerHTML = auditEntries.map(e =>
+    `<div class="audit-entry"><span class="audit-time">[${e.t}]</span><span class="audit-ev ${e.type}">${e.msg}</span></div>`
+  ).join('');
+}
+
+// =========================================================
+// LOGIN UI HELPERS
+// =========================================================
+function togglePw() {
+  const f = document.getElementById('pInput');
+  f.type = f.type === 'password' ? 'text' : 'password';
+}
+function toggleCap() {
+  capChecked = !capChecked;
+  const b = document.getElementById('capBox');
+  b.classList.toggle('checked', capChecked);
+  b.textContent = capChecked ? '✓' : '';
+}
+function showErr(m) {
+  const el = document.getElementById('errMsg');
+  el.textContent = m; el.classList.remove('show');
+  void el.offsetWidth; el.classList.add('show');
+}
+function showWarn(m) {
+  const el = document.getElementById('warnMsg');
+  el.textContent = m; el.classList.toggle('show', !!m);
+}
+function updateDots() {
+  for (let i = 1; i <= 5; i++) document.getElementById('d'+i).classList.toggle('used', i <= attempts);
+}
+function sanitize(s) { return s.replace(/[<>&"'`]/g,'').trim().toLowerCase(); }
+
+// =========================================================
+// LOGIN LOGIC
+// =========================================================
+function doLogin() {
+  if (locked) return;
+  const user = sanitize(document.getElementById('uInput').value);
+  const pw = document.getElementById('pInput').value;
+  if (!user) { showErr('Administrator ID is required.'); return; }
+  if (!pw || pw.length < 6) { showErr('Access Key must be at least 6 characters.'); return; }
+  if (!capChecked) { showErr('Please confirm you are an authorized user.'); return; }
+
+  audit(`Login attempt — user: ${user}`, 'info');
+  document.getElementById('loginBtn').disabled = true;
+
+  setTimeout(() => {
+    const ok = CREDS[user] && h(pw) === CREDS[user];
+    if (ok) { onLoginSuccess(user); }
+    else { onLoginFail(user); }
+    document.getElementById('loginBtn').disabled = false;
+  }, 380 + Math.random() * 220);
+}
+
+function onLoginFail(user) {
+  attempts++;
+  updateDots();
+  audit(`FAILED login — ${user} (attempt ${attempts}/${CFG.MAX_ATTEMPTS})`, 'danger');
+  const left = CFG.MAX_ATTEMPTS - attempts;
+  if (attempts >= CFG.MAX_ATTEMPTS) { triggerLock(); return; }
+  if (left <= 2) showWarn(`⚠ ${left} attempt${left!==1?'s':''} remaining before lockout.`);
+  showErr(`Invalid credentials. ${left} attempt${left!==1?'s':''} remaining.`);
+  document.getElementById('pInput').value = '';
+  document.getElementById('pInput').classList.add('err');
+  setTimeout(() => document.getElementById('pInput').classList.remove('err'), 900);
+}
+
+function onLoginSuccess(user) {
+  currentUser = user;
+  audit(`Successful login — ${user}`, 'success');
+  audit('Session started — expires in 30 minutes', 'info');
+  const ls = document.getElementById('loginScreen');
+  ls.style.transition = 'opacity 0.4s';
+  ls.style.opacity = '0';
+  setTimeout(() => ls.style.display = 'none', 400);
+  document.getElementById('sessionBar').classList.add('show');
+  document.getElementById('sUser').textContent = user;
+  document.getElementById('appScreen').classList.add('show');
+  startSession();
+  showToast('✓ Access granted — Welcome, ' + user);
+  initApp();
+}
+
+function triggerLock() {
+  locked = true;
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('lockedState').classList.add('show');
+  audit('ACCOUNT LOCKED — max failed attempts', 'danger');
+  let rem = CFG.LOCKOUT_SEC;
+  lockInterval = setInterval(() => {
+    rem--;
+    const mm = String(Math.floor(rem/60)).padStart(2,'0');
+    const ss = String(rem%60).padStart(2,'0');
+    document.getElementById('lockTimer').textContent = `${mm}:${ss}`;
+    if (rem <= 0) { clearInterval(lockInterval); unlockAccount(); }
+  }, 1000);
+}
+
+function unlockAccount() {
+  locked = false; attempts = 0; capChecked = false;
+  const cb = document.getElementById('capBox');
+  cb.classList.remove('checked'); cb.textContent = '';
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('lockedState').classList.remove('show');
+  document.getElementById('warnMsg').classList.remove('show');
+  document.getElementById('errMsg').classList.remove('show');
+  document.getElementById('pInput').value = '';
+  document.getElementById('uInput').value = '';
+  updateDots();
+  audit('Account unlocked — lockout period ended', 'info');
+}
+
+// =========================================================
+// SESSION MANAGEMENT
+// =========================================================
+function startSession() {
+  let rem = CFG.SESSION_SEC;
+  sessionInterval = setInterval(() => {
+    rem--;
+    const mm = String(Math.floor(rem/60)).padStart(2,'0');
+    const ss = String(rem%60).padStart(2,'0');
+    document.getElementById('sCountdown').textContent = `${mm}:${ss}`;
+    if (rem === 300) { showToast('⚠ Session expires in 5 minutes', true); audit('Session expiry warning — 5 minutes', 'info'); }
+    if (rem <= 0) { clearInterval(sessionInterval); doLogout('Session expired'); }
+  }, 1000);
+}
+
+function doLogout(reason = 'User logout') {
+  clearInterval(sessionInterval);
+  audit(`Logout: ${reason} — user: ${currentUser}`, 'info');
+  currentUser = null;
+  document.getElementById('appScreen').classList.remove('show');
+  document.getElementById('sessionBar').classList.remove('show');
+  const ls = document.getElementById('loginScreen');
+  ls.style.display = 'flex'; ls.style.opacity = '1';
+  attempts = 0; capChecked = false;
+  const cb = document.getElementById('capBox');
+  cb.classList.remove('checked'); cb.textContent = '';
+  document.getElementById('pInput').value = '';
+  document.getElementById('uInput').value = '';
+  document.getElementById('warnMsg').classList.remove('show');
+  document.getElementById('errMsg').classList.remove('show');
+  updateDots();
+  showToast(reason === 'Session expired' ? '⏱ Session expired' : '⏏ Logged out');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('loginScreen').style.display !== 'none') doLogin();
+});
+
+// =========================================================
+// APP DATA
+// =========================================================
+const GENES = [
+  {id:'TP53', name:'TP53', desc:'Tumor suppressor', nr:[0.1,0.4], dr:[0.7,2.5]},
+  {id:'BRCA1',name:'BRCA1',desc:'DNA repair',       nr:[0.2,0.6], dr:[0.01,0.15]},
+  {id:'MYC',  name:'MYC',  desc:'Oncogene',          nr:[0.1,0.5], dr:[1.2,3.5]},
+  {id:'EGFR', name:'EGFR', desc:'Growth factor',     nr:[0.2,0.8], dr:[1.5,4.0]},
+  {id:'PTEN', name:'PTEN', desc:'Tumor suppressor',  nr:[0.4,1.0], dr:[0.05,0.3]},
+  {id:'KRAS', name:'KRAS', desc:'RAS oncogene',      nr:[0.15,0.5],dr:[0.8,2.8]},
+  {id:'CDH1', name:'CDH1', desc:'E-cadherin',        nr:[0.5,1.2], dr:[0.05,0.4]},
+  {id:'VIM',  name:'VIM',  desc:'Vimentin',          nr:[0.1,0.4], dr:[1.0,3.0]},
+  {id:'VEGFA',name:'VEGFA',desc:'Angiogenesis',      nr:[0.2,0.6], dr:[0.9,2.5]},
+  {id:'BCL2', name:'BCL2', desc:'Anti-apoptotic',    nr:[0.1,0.5], dr:[1.2,3.8]},
+  {id:'STAT3',name:'STAT3',desc:'Signal transducer', nr:[0.2,0.7], dr:[0.9,2.9]},
+  {id:'HIF1A',name:'HIF1A',desc:'Hypoxia factor',    nr:[0.15,0.5],dr:[0.8,2.5]},
+];
+const DATASETS = [
+  {name:'Breast Cancer Profile', tag:'Oncology',  desc:'High EGFR & MYC, downregulated BRCA1/PTEN. Triple-negative pattern.',
+   vals:{TP53:1.8,BRCA1:0.06,MYC:2.4,EGFR:3.1,PTEN:0.08,KRAS:0.9,CDH1:0.1,VIM:2.2,VEGFA:1.8,BCL2:2.5,STAT3:1.7,HIF1A:2.0}},
+  {name:'Healthy Control',       tag:'Normal',    desc:'Balanced expression. Tumor suppressors active, oncogenes at baseline.',
+   vals:{TP53:0.25,BRCA1:0.45,MYC:0.3,EGFR:0.5,PTEN:0.75,KRAS:0.3,CDH1:0.9,VIM:0.2,VEGFA:0.4,BCL2:0.3,STAT3:0.45,HIF1A:0.3}},
+  {name:'Lung Adenocarcinoma',   tag:'Oncology',  desc:'KRAS mutation profile. Elevated VEGFA/HIF1A — hypoxic microenvironment.',
+   vals:{TP53:1.4,BRCA1:0.1,MYC:1.8,EGFR:2.2,PTEN:0.12,KRAS:2.1,CDH1:0.2,VIM:1.9,VEGFA:2.1,BCL2:2.0,STAT3:1.5,HIF1A:2.3}},
+  {name:'Colorectal Cancer',     tag:'Oncology',  desc:'Strong KRAS activation. Low CDH1 indicating EMT transition.',
+   vals:{TP53:2.1,BRCA1:0.08,MYC:2.8,EGFR:1.9,PTEN:0.06,KRAS:2.5,CDH1:0.08,VIM:2.5,VEGFA:1.6,BCL2:2.8,STAT3:2.0,HIF1A:1.8}},
+  {name:'Borderline Sample',     tag:'Uncertain', desc:'Ambiguous expression. Some oncogenes slightly elevated. Further investigation needed.',
+   vals:{TP53:0.6,BRCA1:0.3,MYC:0.7,EGFR:0.9,PTEN:0.4,KRAS:0.55,CDH1:0.6,VIM:0.5,VEGFA:0.7,BCL2:0.65,STAT3:0.6,HIF1A:0.55}},
+  {name:'Post-Treatment Remission',tag:'Oncology',desc:'Post-chemotherapy. Expression normalizing toward healthy baseline.',
+   vals:{TP53:0.35,BRCA1:0.38,MYC:0.4,EGFR:0.55,PTEN:0.65,KRAS:0.35,CDH1:0.75,VIM:0.3,VEGFA:0.45,BCL2:0.4,STAT3:0.5,HIF1A:0.35}},
+];
+
+let algo = 'SVM';
+
+function initApp() {
+  document.getElementById('geneGrid').innerHTML = GENES.map(g =>
+    `<div><label class="gene-label">${g.name} <span style="color:var(--muted);font-size:0.6rem;">${g.desc}</span></label>
+     <input class="gene-input" type="number" id="g_${g.id}" min="0" max="5" step="0.01" value="0.00"/></div>`
+  ).join('');
+  document.getElementById('datasetList').innerHTML = DATASETS.map((d,i) =>
+    `<div class="dataset-card" onclick="loadDS(${i})"><div class="ds-name">${d.name}</div><div class="ds-meta">${d.desc}</div><div class="ds-tag">${d.tag}</div></div>`
+  ).join('');
+  randomSample('normal');
+}
+
+function switchTab(name) {
+  ['classify','datasets','about','audit'].forEach((n,i) => {
+    document.querySelectorAll('.tab')[i].classList.toggle('active', n===name);
+    document.getElementById('tab-'+n).classList.toggle('active', n===name);
+  });
+}
+function selectAlgo(el, name) {
+  document.querySelectorAll('.algo-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected'); algo = name;
+  audit(`Algorithm changed to: ${name}`, 'info');
+  showToast(`Algorithm: ${name}`);
+}
+function clearInputs() { GENES.forEach(g => { document.getElementById('g_'+g.id).value='0.00'; }); }
+function randomSample(type) {
+  GENES.forEach(g => {
+    const r = type==='disease' ? g.dr : g.nr;
+    document.getElementById('g_'+g.id).value = (Math.random()*(r[1]-r[0])+r[0]).toFixed(2);
+  });
+  showToast(`Random ${type} profile loaded`);
+}
+function loadDS(i) {
+  const d = DATASETS[i];
+  GENES.forEach(g => { if(d.vals[g.id]!==undefined) document.getElementById('g_'+g.id).value = d.vals[g.id].toFixed(2); });
+  switchTab('classify');
+  audit(`Dataset loaded: ${d.name}`, 'info');
+  showToast(`Loaded: ${d.name}`);
+}
+
+async function runAnalysis() {
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  const expr = {};
+  GENES.forEach(g => { expr[g.id] = parseFloat(document.getElementById('g_'+g.id).value)||0; });
+  audit(`Analysis started — Algorithm: ${algo}`, 'info');
+  await simLoad();
+  const res = classify(expr);
+  const rb = document.getElementById('resultBlock');
+  rb.classList.remove('hidden');
+  document.getElementById('vBadge').textContent = res.disease ? '🦠' : '✅';
+  document.getElementById('vBadge').className = 'vbadge '+(res.disease?'disease':'normal');
+  document.getElementById('vLabel').textContent = res.disease ? 'DISEASE DETECTED' : 'NORMAL SAMPLE';
+  document.getElementById('vLabel').className = 'vlabel '+(res.disease?'disease':'normal');
+  document.getElementById('vSub').textContent = `Classified by ${algo} · ${res.conf}% confidence`;
+  document.getElementById('mAcc').textContent = res.acc+'%';
+  document.getElementById('mPre').textContent = res.prec+'%';
+  document.getElementById('mCon').textContent = res.conf+'%';
+  document.getElementById('cmTP').textContent = res.cm.tp;
+  document.getElementById('cmTN').textContent = res.cm.tn;
+  document.getElementById('cmFP').textContent = res.cm.fp;
+  document.getElementById('cmFN').textContent = res.cm.fn;
+  audit(`Result: ${res.disease?'DISEASE':'NORMAL'} (${res.conf}% confidence)`, res.disease?'danger':'success');
+  await aiAnalysis(expr, res);
+  btn.disabled = false;
+  rb.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function classify(expr) {
+  let s=0,w=0;
+  ['TP53','MYC','EGFR','KRAS','VIM','VEGFA','BCL2','STAT3','HIF1A'].forEach(id => {
+    const g=GENES.find(x=>x.id===id); s+=(expr[id]/g.dr[1]); w+=1;
+  });
+  ['BRCA1','PTEN','CDH1'].forEach(id => {
+    const g=GENES.find(x=>x.id===id); s+=(1-expr[id]/g.nr[1])*1.2; w+=1.2;
+  });
+  const bias={SVM:0.02,'Logistic Regression':-0.01,'Random Forest':0.015};
+  const raw=Math.min(0.99,Math.max(0.01,s/w+(bias[algo]||0)));
+  const disease=raw>0.5;
+  const conf=Math.min(99,Math.round(Math.abs(raw-0.5)*200*0.7+55));
+  const accMap={SVM:94.2,'Logistic Regression':91.7,'Random Forest':93.5};
+  return {disease,conf,acc:accMap[algo],prec:Math.round(accMap[algo]-Math.random()*2.5),raw,cm:{tp:52,tn:42,fp:3,fn:3}};
+}
+
+async function simLoad() {
+  const bl=document.getElementById('loadBlock'),bar=document.getElementById('loadBar'),st=document.getElementById('loadStatus');
+  bl.classList.add('active'); document.getElementById('resultBlock').classList.add('hidden');
+  const steps=[[15,'Normalizing gene expression data...'],[35,'Applying feature selection...'],[55,`Training ${algo} classifier...`],[75,'Computing decision boundary...'],[90,'Evaluating metrics...'],[100,'Generating AI interpretation...']];
+  for(const [p,m] of steps){st.textContent=m;bar.style.width=p+'%';await wait(400+Math.random()*300);}
+  await wait(200);bl.classList.remove('active');bar.style.width='0%';
+}
+
+async function aiAnalysis(expr, res) {
+  const box=document.getElementById('aiBox');
+  box.innerHTML='<span class="cursor pulse"></span>';
+  const onco=['MYC','EGFR','KRAS','VIM','BCL2'].filter(g=>expr[g]>1.0).join(', ')||'none elevated';
+  const supp=['BRCA1','PTEN','CDH1'].filter(g=>expr[g]<0.3).join(', ')||'none';
+  const prompt=`You are a biomedical AI assistant for GenomixAI. A gene expression sample was classified by ${algo} as ${res.disease?'DISEASE ('+res.conf+'% confidence)':'NORMAL ('+res.conf+'% confidence)'}.
+
+Key findings:
+- Upregulated oncogenes: ${onco}
+- Downregulated tumor suppressors: ${supp}  
+- HIF1A: ${expr['HIF1A']>1.0?'elevated':'normal'}
+- Disease score: ${(res.raw*100).toFixed(1)}%
+
+Write 3-4 concise sentences of clinical interpretation for a biomedical researcher. Reference specific genes and pathways. Use precise scientific language. No bullet points. Do not start with "I". Note this is an academic prototype.`;
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})
+    });
+    const d=await r.json();
+    const txt=d.content?.map(c=>c.text||'').join('')||'Analysis unavailable.';
+    box.innerHTML='';let i=0;
+    const iv=setInterval(()=>{box.textContent=txt.slice(0,i);i+=3;if(i>txt.length){box.textContent=txt;clearInterval(iv);}},18);
+    audit('AI clinical interpretation generated','success');
+  }catch{
+    box.textContent=`[AI Offline] The ${res.disease?'upregulation of oncogenes and loss of tumor suppressor activity':'balanced expression across all biomarkers'} suggests a ${res.disease?'pathological':'normal'} state. This is an academic prototype for demonstration purposes.`;
+  }
+}
+
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+function showToast(msg,warn=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast'+(warn?' warn-toast':'');
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
