@@ -1,6 +1,20 @@
 # GenomixAI — Secure Access Demo
 
+🔗 **[Live Demo](https://bhargavi4107.github.io/Genomix-AI/)**
+
 A single-page, front-end-only demo app for gene-expression classification with a themed "secure access" login flow. Built as one self-contained `index.html` (HTML + CSS + vanilla JS, no build step required).
+
+> This is a UI/UX and frontend engineering demo — not a real diagnostic tool. See [Disclaimer](#disclaimer).
+
+## Demo login
+The login screen is part of the simulated experience — use either of these to get in:
+
+| Administrator ID | Password |
+|---|---|
+| `admin` (or `admin@genomixai`) | `Genomix@2024` |
+| `researcher` | `Research@123` |
+
+⚠️ These are hardcoded demo credentials for showcasing the login flow only — **not real authentication**. Don't reuse this pattern (client-side hardcoded credentials) for anything that needs actual security.
 
 ## Features
 - Simulated secure login screen (attempt tracking, lockout state, captcha check)
@@ -15,8 +29,8 @@ This is a static site — no dependencies, no build tools. Just open it in a bro
 
 ```bash
 # clone the repo
-git clone https://github.com/<your-username>/genomix-ai.git
-cd genomix-ai
+git clone https://github.com/bhargavi4107/Genomix-AI.git
+cd Genomix-AI
 
 # open directly
 open index.html        # macOS
